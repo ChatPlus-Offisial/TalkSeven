@@ -1,0 +1,23 @@
+name = "talkseven-api"
+main = "worker.js"
+compatibility_date = "2026-12-03"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "talkseven-db"
+database_id = "PASTE_YOUR_EXISTING_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "talkseven-media"
+
+[[durable_objects.bindings]]
+name = "CHAT_ROOM"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+
+[triggers]
+crons = ["*/15 * * * *"]
