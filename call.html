@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="az" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>TalkSeven — Zəng</title>
+  <link rel="icon" type="image/png" href="talkseven-mark.png" />
+  <link rel="apple-touch-icon" href="talkseven-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
+  <script src="firebase-config.js"></script>
+  <style>
+    :root,[data-theme="dark"]{--bg:#0b1020;--card:#16203b;--panel:#10172c;--input:#0a0f1e;--border:rgba(148,163,184,.18);--text:#f8fafc;--muted:#94a3b8;--accent:#8b5cf6}
+    [data-theme="light"]{--bg:#f1f5f9;--card:#fff;--panel:#fff;--input:#f8fafc;--border:rgba(15,23,42,.15);--text:#0f172a;--muted:#64748b;--accent:#7c3aed}
+    [data-theme="cyberpunk"]{--bg:#090417;--card:#190d3b;--panel:#110829;--input:#090417;--border:rgba(236,72,153,.28);--text:#fdf4ff;--muted:#c084fc;--accent:#ec4899}
+    [data-theme="emerald"]{--bg:#061612;--card:#103229;--panel:#0b241d;--input:#061612;--border:rgba(16,185,129,.24);--text:#ecfdf5;--muted:#6ee7b7;--accent:#10b981}
+    [data-theme="ocean"]{--bg:#061625;--card:#0c2d46;--panel:#082237;--input:#041522;--border:rgba(56,189,248,.25);--text:#e0f2fe;--muted:#7dd3fc;--accent:#0ea5e9}
+    [data-theme="sunset"]{--bg:#1f1018;--card:#3b1d2b;--panel:#2a1420;--input:#1a0d14;--border:rgba(251,146,60,.2);--text:#fff7ed;--muted:#fdba74;--accent:#f97316}
+    [data-theme="rose"]{--bg:#1c1020;--card:#361d3a;--panel:#28152c;--input:#1a0e1d;--border:rgba(244,114,182,.2);--text:#fdf2f8;--muted:#f0abfc;--accent:#d946ef}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top,#182547,var(--bg) 55%);color:var(--text);font-family:Inter,system-ui,sans-serif}
+    .card{background:var(--card);border:1px solid var(--border)} .muted{color:var(--muted)} .stage{min-height:36vh;max-height:55vh;position:relative;overflow:hidden;border-radius:22px;background:#030712}
+    .t7-brand-chip{display:inline-flex;align-items:center;justify-content:center;padding:.16rem .42rem;border:1px solid rgba(192,132,252,.5);border-radius:.55rem;color:#e9d5ff;background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(168,85,247,.15));font:800 .62rem/1 ui-monospace,monospace;letter-spacing:.08em;box-shadow:0 0 14px rgba(168,85,247,.2)}
+    video{width:100%;height:100%;object-fit:contain;background:#030712}.local{position:absolute;right:12px;top:12px;width:clamp(90px,24vw,180px);aspect-ratio:3/4;height:auto;border:2px solid #ffffffad;border-radius:16px;box-shadow:0 8px 25px #0008;overflow:hidden}
+    .remote-audio{position:fixed;width:1px;height:1px;left:-10px;opacity:0;pointer-events:none}.control{min-width:48px;min-height:48px}.hidden{display:none!important}
+    @media(max-width:640px){.stage{min-height:34vh;max-height:48vh}.local{width:27vw;right:8px;top:8px}.shell{padding:14px!important;padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom))!important}.control{min-width:52px;min-height:52px}}
+  </style>
+</head>
+<body>
+  <main class="shell min-h-dvh max-w-5xl mx-auto p-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3"><img src="talkseven-logo.png" alt="TalkSeven loqosu" class="w-14 h-14 rounded-2xl object-cover shadow-lg shadow-purple-500/20" /><div><div class="font-bold inline-flex items-center gap-2">TalkSeven <span class="t7-brand-chip">T7</span></div><div class="text-xs muted">Səsli və görüntülü zəng</div></div></div>
+      <button id="back-btn" class="rounded-xl px-4 py-2 card text-sm">Söhbətə qayıt</button>
+    </header>
+    <section class="card rounded-3xl p-5 sm:p-7 flex flex-col gap-5 shadow-2xl">
+      <div class="text-center"><div id="peer-avatar" class="w-16 h-16 rounded-full mx-auto mb-3 bg-indigo-600 flex items-center justify-center text-2xl font-bold">H</div><h1 id="call-title" class="text-xl font-bold">Zəng hazırlanır…</h1><p id="call-status" class="muted text-sm mt-1">Firebase hesabı yoxlanılır</p><p id="call-timer" class="font-mono text-sm mt-2">00:00</p></div>
+      <div id="media-stage" class="stage hidden"><video id="remote-video" autoplay playsinline></video><video id="local-video" class="local hidden" autoplay muted playsinline></video></div>
+      <audio id="remote-audio" class="remote-audio" autoplay playsinline></audio>
+      <div id="audio-help" class="hidden text-center"><button id="enable-audio" class="rounded-xl px-4 py-2 bg-indigo-600 text-white text-sm font-semibold">Səsi aç</button></div>
+      <div id="join-actions" class="flex flex-wrap justify-center gap-3">
+        <button id="join-btn" class="hidden rounded-2xl px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Zəngə qoşul</button>
+        <button id="decline-btn" class="hidden rounded-2xl px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold">Rədd et</button>
+      </div>
+      <div id="active-controls" class="hidden flex flex-wrap justify-center gap-3">
+        <button id="mic-btn" class="control rounded-2xl px-4 card" aria-label="Mikrofonu söndür">🎙️</button>
+        <button id="camera-btn" class="control hidden rounded-2xl px-4 card" aria-label="Kameranı söndür">📷</button>
+        <button id="screen-btn" class="control rounded-2xl px-4 card" aria-label="Ekran paylaş">🖥️</button>
+        <button id="hangup-btn" class="control rounded-2xl px-5 bg-rose-600 text-white font-bold" aria-label="Zəngi bitir">☎ Bitir</button>
+      </div>
+      <p id="call-error" class="hidden text-center text-sm text-rose-300"></p>
+    </section>
+    <p class="text-center text-xs muted">Mikrofon/kamera üçün HTTPS və icazə lazımdır. Bəzi şəbəkələrdə TURN tələb olunur; mobil ekran paylaşımı brauzer və əməliyyat sistemi dəstəyindən asılıdır.</p>
+  </main>
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const params = new URLSearchParams(location.search);
+    const callId = params.get("callId");
+    const returnTo = params.get("returnTo") === "index.html" ? "index.html" : "chat.html";
+    const role = params.get("role") === "callee" ? "callee" : "caller";
+    let mode = params.get("mode") || "voice";
+    let auth, db, callRef, pc, localStream, screenStream, remoteStream, stopCallListener, stopIceListener;
+    let callUser, callData, timer, reconnectTimer, screenAudioSender, seconds = 0, micMuted = false, cameraOff = false, sharing = false, booted = false, finishing = false;
+    const rtcConfig = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, ...(Array.isArray(window.HEXACHAT_TURN_SERVERS) ? window.HEXACHAT_TURN_SERVERS : [])], iceCandidatePoolSize: 8, bundlePolicy: "max-bundle" };
+    const $ = (id) => document.getElementById(id);
+    const status = (text) => { $("call-status").textContent = text; };
+    function showError(error) {
+      console.error("Call page error", error);
+      const msg = !window.isSecureContext ? "Mikrofon və kamera üçün HTTPS və ya localhost istifadə edin." : error?.name === "NotAllowedError" ? "Mikrofon/kamera icazəsi verilmədi. Brauzer ayarlarından icazə verib yenidən cəhd edin." : error?.name === "NotFoundError" ? "Cihazda mikrofon və ya kamera tapılmadı." : error?.message || "Zəng başlatmaq mümkün olmadı.";
+      $("call-error").textContent = msg; $("call-error").classList.remove("hidden"); status("Zəng başlatılmadı");
+    }
+    function setPeer(name) { const label = name || "TalkSeven istifadəçisi"; $("call-title").textContent = label; $("peer-avatar").textContent = label.slice(0,1).toUpperCase(); }
+    function updateTimer() { clearInterval(timer); seconds = 0; timer = setInterval(() => { seconds++; $("call-timer").textContent = `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`; }, 1000); }
+    function showActive() { $("join-actions").classList.add("hidden"); $("active-controls").classList.remove("hidden"); $("active-controls").classList.add("flex"); if (mode === "video") $("camera-btn").classList.remove("hidden"); updateTimer(); }
+    async function openAudio() { try { const a = $("remote-audio"); a.muted = false; a.volume = 1; await a.play(); $("audio-help").classList.add("hidden"); } catch { $("audio-help").classList.remove("hidden"); } }
+    function ensureSecureMedia() { if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error("Mikrofon üçün HTTPS və ya localhost bağlantısı lazımdır."); }
+    async function acquireMedia() {
+      ensureSecureMedia();
+      const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      if (mode === "screen" && role === "caller") {
+        if (!navigator.mediaDevices.getDisplayMedia) throw new Error("Bu brauzer ekran paylaşımını dəstəkləmir.");
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: true });
+        localStream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+      } else {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio, video: mode === "video" ? { facingMode: { ideal: "user" }, width: { ideal: 640 }, height: { ideal: 480 } } : false });
+      }
+      remoteStream = new MediaStream();
+      const local = $("local-video");
+      const videoStream = mode === "screen" ? screenStream : localStream;
+      if (videoStream?.getVideoTracks().length) { local.srcObject = videoStream; local.classList.remove("hidden"); $("media-stage").classList.remove("hidden"); }
+    }
+    async function createConnection() {
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream?.getAudioTracks().forEach((track) => pc.addTrack(track, localStream));
+      screenAudioSender = pc.addTransceiver("audio", { direction: "sendrecv" }).sender;
+      const screenAudioTrack = screenStream?.getAudioTracks()[0];
+      if (screenAudioTrack) await screenAudioSender.replaceTrack(screenAudioTrack);
+      const videoTransceiver = pc.addTransceiver("video", { direction: "sendrecv" });
+      const firstVideo = (screenStream || localStream)?.getVideoTracks()[0];
+      if (firstVideo) await videoTransceiver.sender.replaceTrack(firstVideo);
+      pc.ontrack = (event) => {
+        const track = event.track;
+        if (!remoteStream.getTracks().some((t) => t.id === track.id)) remoteStream.addTrack(track);
+        if (track.kind === "audio") { $("remote-audio").srcObject = remoteStream; void openAudio(); track.onunmute = () => void openAudio(); }
+        if (track.kind === "video") { $("remote-video").srcObject = remoteStream; $("media-stage").classList.remove("hidden"); $("remote-video").play().catch(() => {}); }
+      };
+      pc.onicecandidate = (event) => {
+        if (!event.candidate || !callRef) return;
+        const sub = role === "caller" ? "callerCandidates" : "calleeCandidates";
+        void addDoc(collection(db, "calls", callId, sub), event.candidate.toJSON()).catch((e) => showError(new Error("Zəng siqnalı Firestore-a yazılmadı. Firestore calls qaydalarını yoxlayın.")));
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc?.connectionState === "connected") { clearTimeout(reconnectTimer); reconnectTimer = null; status("Bağlantı quruldu • canlı zəng"); }
+        if (pc?.connectionState === "connecting") status("Digər cihazla əlaqə qurulur…");
+        if (pc?.connectionState === "disconnected") {
+          status("Əlaqə yenidən qurulur…");
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => { if (pc?.connectionState === "disconnected") void hangup(false); }, 15_000);
+        }
+        if (pc?.connectionState === "failed") { status("Əlaqə qurulmadı — şəbəkə üçün TURN serveri lazım ola bilər"); void hangup(false); }
+      };
+      const remoteSub = role === "caller" ? "calleeCandidates" : "callerCandidates";
+      let pending = [];
+      stopIceListener = onSnapshot(collection(db, "calls", callId, remoteSub), (snap) => {
+        snap.docChanges().forEach((change) => {
+          if (change.type !== "added") return;
+          const candidate = new RTCIceCandidate(change.doc.data());
+          if (!pc?.remoteDescription) pending.push(candidate); else void pc.addIceCandidate(candidate).catch((e) => console.warn("ICE candidate", e));
+        });
+      }, (error) => console.warn("ICE listener failed", error));
+      pc._flushRemoteCandidates = async () => { for (const candidate of pending.splice(0)) await pc.addIceCandidate(candidate).catch((e) => console.warn("Queued ICE candidate", e)); };
+      return pc;
+    }
+    async function watchCall() {
+      stopCallListener?.();
+      stopCallListener = onSnapshot(callRef, async (snap) => {
+        const data = snap.data(); if (!data) return; callData = data;
+        if (data.status === "declined") { status("Zəng rədd edildi"); finishUI(); return; }
+        if (data.status === "ended") { status("Zəng bitdi"); finishUI(); return; }
+        if (role === "caller" && data.answer && pc && !pc.currentRemoteDescription) {
+          try { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); await pc._flushRemoteCandidates(); await updateDoc(callRef, { status: "connected" }); status("Bağlantı qurulur…"); }
+          catch (error) { showError(error); }
+        }
+      }, (error) => showError(new Error("Zəng məlumatı oxunmadı. Firestore calls qaydalarını yoxlayın.")));
+    }
+    async function joinCall() {
+      if (booted || finishing) return; booted = true; $("join-btn").disabled = true; $("join-btn").textContent = "Qoşulur…";
+      try {
+        if (!callId || !callRef) throw new Error("Zəng ID-si tapılmadı. Chat səhifəsindən yenidən zəng başladın.");
+        if (role === "callee") {
+          const snap = await getDoc(callRef); if (!snap.exists()) throw new Error("Bu zəng artıq mövcud deyil.");
+          callData = snap.data(); mode = callData.mode || mode;
+          if (callData.calleeId !== callUser.uid) throw new Error("Bu zəng başqa hesaba ünvanlanıb.");
+          if (!callData.offer) throw new Error("Zəng təklifi hələ hazır deyil. Bir az sonra yenidən qoşulun.");
+          setPeer(callData.callerName);
+        } else {
+          const snap = await getDoc(callRef); if (!snap.exists() || snap.data().callerId !== callUser.uid) throw new Error("Zəng məlumatı hesabınıza uyğun gəlmir.");
+          callData = snap.data(); mode = callData.mode || mode; setPeer(callData.calleeName);
+        }
+        await acquireMedia(); await createConnection();
+        if (role === "caller") {
+          const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+          await updateDoc(callRef, { offer: { type: offer.type, sdp: offer.sdp }, status: "ringing" }); status("Zəng edilir…");
+        } else {
+          await pc.setRemoteDescription(new RTCSessionDescription(callData.offer)); await pc._flushRemoteCandidates();
+          const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+          await updateDoc(callRef, { answer: { type: answer.type, sdp: answer.sdp }, status: "connected" }); status("Bağlantı qurulur…");
+        }
+        showActive(); watchCall(); void openAudio();
+        if (mode === "screen") { const track = screenStream?.getVideoTracks()[0]; if (track) track.onended = () => void stopSharing(); }
+      } catch (error) {
+        pc?.close(); pc = null;
+        localStream?.getTracks().forEach((track) => track.stop()); localStream = null;
+        screenStream?.getTracks().forEach((track) => track.stop()); screenStream = null;
+        showError(error); booted = false; $("join-btn").disabled = false; $("join-btn").textContent = "Yenidən cəhd et";
+      }
+    }
+    function finishUI() {
+      finishing = true; clearInterval(timer); clearTimeout(reconnectTimer); reconnectTimer = null; stopCallListener?.(); stopIceListener?.(); stopCallListener = stopIceListener = null;
+      pc?.close(); pc = null; screenAudioSender = null; localStream?.getTracks().forEach((track) => track.stop()); localStream = null; screenStream?.getTracks().forEach((track) => track.stop()); screenStream = null;
+      $("remote-audio").pause(); $("remote-audio").srcObject = null; $("remote-video").srcObject = null; $("local-video").srcObject = null; $("active-controls").classList.add("hidden"); $("join-actions").classList.remove("hidden"); $("join-btn").classList.add("hidden"); $("decline-btn").classList.add("hidden"); $("media-stage").classList.add("hidden");
+    }
+    async function hangup(decline = false) {
+      if (finishing) return;
+      finishing = true;
+      if (callRef) await updateDoc(callRef, { status: decline ? "declined" : "ended", endedAt: Date.now() }).catch(() => {});
+      status(decline ? "Zəng rədd edildi" : "Zəng bitdi"); finishUI();
+    }
+    $("join-btn").addEventListener("click", joinCall);
+    $("decline-btn").addEventListener("click", () => void hangup(true));
+    $("hangup-btn").addEventListener("click", () => void hangup(false));
+    $("enable-audio").addEventListener("click", () => void openAudio());
+    $("back-btn").addEventListener("click", async () => { if (pc && callRef) await hangup(false); location.href = returnTo; });
+    $("mic-btn").addEventListener("click", () => { micMuted = !micMuted; localStream?.getAudioTracks().forEach((t) => t.enabled = !micMuted); $("mic-btn").textContent = micMuted ? "🔇" : "🎙️"; });
+    $("camera-btn").addEventListener("click", () => { cameraOff = !cameraOff; localStream?.getVideoTracks().forEach((t) => t.enabled = !cameraOff); $("camera-btn").textContent = cameraOff ? "🚫" : "📷"; });
+    async function stopSharing() {
+      if (!sharing && mode !== "screen") return;
+      sharing = false; screenStream?.getTracks().forEach((t) => t.stop()); screenStream = null;
+      await screenAudioSender?.replaceTrack(null).catch(() => {});
+      const sender = pc?.getTransceivers().find((t) => t.receiver?.track?.kind === "video")?.sender;
+      await sender?.replaceTrack(localStream?.getVideoTracks()[0] || null).catch(() => {});
+      const local = $("local-video"); const cam = localStream?.getVideoTracks().length;
+      if (cam) local.srcObject = localStream; else { local.srcObject = null; local.classList.add("hidden"); }
+      if (!remoteStream?.getVideoTracks().length && !cam) $("media-stage").classList.add("hidden");
+      $("screen-btn").textContent = "🖥️"; status("Ekran paylaşımı dayandırıldı");
+    }
+    $("screen-btn").addEventListener("click", async () => {
+      if (sharing || mode === "screen") { await stopSharing(); mode = mode === "screen" ? "voice" : mode; return; }
+      try {
+        if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("Bu cihaz/brauzer ekran paylaşımını dəstəkləmir.");
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: true });
+        const track = screenStream.getVideoTracks()[0]; const sender = pc?.getTransceivers().find((t) => t.receiver?.track?.kind === "video")?.sender;
+        if (!track || !sender) throw new Error("Ekran axını zəngə qoşula bilmədi.");
+        await screenAudioSender?.replaceTrack(screenStream.getAudioTracks()[0] || null);
+        await sender.replaceTrack(track); sharing = true; $("local-video").srcObject = screenStream; $("local-video").classList.remove("hidden"); $("media-stage").classList.remove("hidden"); $("screen-btn").textContent = "⏹️"; track.onended = () => void stopSharing();
+      } catch (error) { showError(error); }
+    });
+    window.addEventListener("pagehide", () => {
+      clearInterval(timer); clearTimeout(reconnectTimer);
+      if (callRef && pc && !finishing) void updateDoc(callRef, { status: "ended", endedAt: Date.now(), endedBy: callUser?.uid || null }).catch(() => {});
+      pc?.close(); pc = null; screenAudioSender = null;
+      localStream?.getTracks().forEach((t) => t.stop()); localStream = null;
+      screenStream?.getTracks().forEach((t) => t.stop()); screenStream = null;
+    });
+
+    const firebaseConfig = window.HEXACHAT_FIREBASE_CONFIG || {};
+    const required = ["apiKey","authDomain","projectId","appId"];
+    if (required.some((k) => !firebaseConfig[k] || String(firebaseConfig[k]).includes("YOUR_"))) {
+      status("Firebase quraşdırılmayıb"); $("call-error").textContent = "Əvvəl firebase-config.js faylını öz Firebase layihənizin məlumatları ilə doldurun."; $("call-error").classList.remove("hidden");
+    } else if (!callId) {
+      status("Zəng məlumatı tapılmadı"); $("call-error").textContent = "Chat səhifəsindən yeni zəng başladın."; $("call-error").classList.remove("hidden");
+    } else {
+      const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app); callRef = doc(db, "calls", callId);
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) { status("Hesaba giriş tələb olunur"); $("call-error").textContent = "Zəng üçün əvvəl TalkSeven hesabınıza daxil olun."; $("call-error").classList.remove("hidden"); return; }
+        callUser = user;
+        try {
+          const snap = await getDoc(callRef); if (!snap.exists()) throw new Error("Zəng artıq mövcud deyil."); callData = snap.data();
+          if ((role === "caller" && callData.callerId !== user.uid) || (role === "callee" && callData.calleeId !== user.uid)) throw new Error("Bu zəng üçün icazəniz yoxdur.");
+          mode = callData.mode || mode; setPeer(role === "caller" ? callData.calleeName : callData.callerName);
+          status(role === "caller" ? "Zəngi başlatmaq üçün düyməyə basın" : "Gələn zəng • qoşulmaq üçün cavab verin");
+          $("join-btn").classList.remove("hidden"); $("join-btn").textContent = role === "caller" ? "Zəngi başlat" : "Cavabla və qoşul";
+          if (role === "callee") $("decline-btn").classList.remove("hidden");
+          if (callData.status === "ended" || callData.status === "declined") { status("Zəng artıq bitib"); $("join-btn").classList.add("hidden"); $("decline-btn").classList.add("hidden"); }
+        } catch (error) { showError(error); }
+      });
+    }
+    const theme = localStorage.getItem("hexachat_theme") || "dark"; document.documentElement.setAttribute("data-theme", theme);
+  </script>
+</body>
+</html>
