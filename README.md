@@ -31,3 +31,13 @@ Worker-də hazırda dostluq sorğusu, qrup/kanal yaratma, Game Hub, video/audio 
 - Status mətnləri Worker-də 12 saatlıq müddətlə yaradılır (Worker POST endpoint-ində image status 24 saat, digər statuslar 12 saat).
 - GitHub Pages və ya başqa statik hostda kök qovluqdan yayımlamaq üçün hazırdır.
 - Worker CORS hazırda `*` icazəsi verir; production mərhələsində domenlə məhdudlaşdırılması tövsiyə olunur.
+
+
+## Yeni yeniliklər (7 dekabr 2026)
+- Mesajın yanındakı cavab ikonundan istifadə edərək konkret mesaja cavab vermək mümkündür. Cavab məlumatları Worker tərəfindən `message_replies` cədvəlində saxlanılır; cədvəl ilk mesaj sorğusunda avtomatik yaradılır.
+- Online heartbeat hər 10 saniyədən bir göndərilir. Çıxış zamanı `/presence/offline` çağırılır; brauzer qəfil bağlanarsa son heartbeat-dən sonra status 30 saniyə ərzində offline sayılır.
+- Chat siyahısında, aktiv söhbətdə və axtarış nəticələrində status nişanları yenilənir.
+- App ikonları vahid SVG üslubuna keçirilib.
+
+### Worker yeniləməsi
+`worker.js` faylını Cloudflare Worker-də mövcud kodun yerinə yerləşdirib deploy etmək lazımdır. Frontend təkbaşına serverdəki online/offline statusunu və cavab metadata-sını saxlaya bilməz. Mövcud D1 məlumatları silinmir; `message_replies` cədvəli avtomatik əlavə olunur.
