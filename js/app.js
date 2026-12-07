@@ -1,0 +1,121 @@
+import {api, currentUser, API_BASE} from "./config.js";
+const $ = (id) => document.getElementById(id);
+const token = sessionStorage.getItem("t7_token");
+if (!token) location.replace("login.html");
+let me = currentUser(), activeChat = null, socket = null, refreshTimer = null;
+const toast = (msg) => { const el=$("toast"); el.textContent=msg; el.classList.add("show"); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),2800); };
+const initials = (name="T") => String(name).trim().slice(0,1).toUpperCase();
+function setConnection(text, ok=false) { const el=$("connectionState"); if(el){el.lastChild.textContent=" "+text;el.classList.toggle("online-state",ok);} }
+function showView(view) {
+  document.querySelectorAll(".view-panel").forEach(x=>x.classList.toggle("active",x.id===`${view}View`));
+  document.querySelectorAll(".side-link[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));
+  document.querySelectorAll("[data-mobile-view]").forEach(x=>x.classList.toggle("selected",x.dataset.mobileView===view));
+  $("appSidebar").classList.remove("open");
+  if(view==="statuses") loadStatuses();
+}
+document.querySelectorAll(".side-link[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+document.querySelectorAll("[data-mobile-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.mobileView)));
+$("menuToggle")?.addEventListener("click",()=>$("appSidebar").classList.toggle("open"));
+$("emptyDiscoverButton")?.addEventListener("click",()=>showView("discover"));
+$("newChatButton")?.addEventListener("click",()=>showView("discover"));
+$("profileButton")?.addEventListener("click",()=>toast(`${me?.username||"TalkSeven"} · #${me?.custom_id||"—"}`));
+async function init(){
+  try{
+    const data=await api("/auth/me"); me=data.user; sessionStorage.setItem("t7_user",JSON.stringify(me));
+    $("userName").textContent=me.username; $("userAvatar").textContent=initials(me.username);
+    setConnection("API qoşuldu",true);
+    await Promise.all([loadChats(),loadStatuses()]);
+    api("/presence",{method:"POST",body:"{}"}).catch(()=>{});
+    refreshTimer=setInterval(()=>{api("/presence",{method:"POST",body:"{}"}).catch(()=>{});if(!activeChat)loadChats().catch(()=>{});},45000);
+  }catch(e){setConnection("Bağlantı yoxdur");toast(e.message);}
+}
+async function loadChats(){
+  const data=await api("/chats"); const list=$("chatList"); list.innerHTML="";
+  $("chatCount").textContent=data.chats.length;
+  if(!data.chats.length){list.innerHTML='<div class="side-empty">Hələ söhbət yoxdur.</div>';return;}
+  data.chats.forEach(chat=>{
+    const name=chat.peer?.username||chat.title||"Qrup söhbəti";
+    const b=document.createElement("button");b.className="chat-list-item"+(activeChat?.id===chat.id?" selected":"");
+    const av=document.createElement("span");av.className="peer-avatar small-avatar";av.textContent=initials(name);
+    const wrap=document.createElement("span");wrap.className="chat-list-copy";
+    const title=document.createElement("b");title.textContent=name;
+    const preview=document.createElement("small");preview.textContent=chat.lastMessage?.text||"Söhbətə başla";
+    wrap.append(title,preview);b.append(av,wrap);b.addEventListener("click",()=>openChat(chat));list.append(b);
+  });
+}
+async function openChat(chat){
+  activeChat=chat; $("chatEmpty").classList.add("hidden");$("conversation").classList.remove("hidden");
+  const peer=chat.peer||{}; $("peerName").textContent=peer.username||chat.title||"Söhbət";
+  $("peerAvatar").textContent=initials(peer.username||chat.title);$("peerStatus").textContent=peer.is_online?"Onlayndır":"TalkSeven istifadəçisi";
+  await loadMessages(); connectSocket(chat.id); await loadChats();
+  if(window.matchMedia("(max-width:700px)").matches) $("conversation").classList.add("mobile-open");
+}
+async function loadMessages(){
+  if(!activeChat)return;
+  const data=await api(`/chats/${encodeURIComponent(activeChat.id)}/messages`);
+  const list=$("messageList");list.innerHTML="";
+  data.messages.forEach(m=>renderMessage(m));list.scrollTop=list.scrollHeight;
+}
+function renderMessage(m){
+  const list=$("messageList"),row=document.createElement("div");
+  row.className="message-row"+(m.sender_id===me.id?" mine":"");
+  const bubble=document.createElement("div");bubble.className="message-bubble";
+  if(m.type==="text")bubble.textContent=m.body||"";
+  else if(m.media_url){const link=document.createElement("a");link.href=m.media_url;link.target="_blank";link.rel="noopener";link.textContent=`📎 ${m.type} faylı`;bubble.append(link);}
+  const meta=document.createElement("small");meta.textContent=new Date(m.created_at).toLocaleTimeString("az-AZ",{hour:"2-digit",minute:"2-digit"});
+  bubble.append(meta);row.append(bubble);list.append(row);
+}
+function connectSocket(chatId){
+  if(socket){socket.close();socket=null;}
+  const wsUrl=API_BASE.replace(/^http/,"ws")+`/chats/${encodeURIComponent(chatId)}/connect`;
+  try{
+    socket=new WebSocket(wsUrl,["talkseven",`bearer.${token}`]);
+    socket.onopen=()=>setConnection("Canlı bağlantı",true);
+    socket.onmessage=(ev)=>{try{const d=JSON.parse(ev.data);if(d.type==="message"&&d.message){renderMessage(d.message);$("messageList").scrollTop=$("messageList").scrollHeight;loadChats().catch(()=>{});}}catch{}};
+    socket.onclose=()=>setConnection("Yenidən qoşulacaq");
+    socket.onerror=()=>setConnection("Canlı bağlantı yoxdur");
+  }catch{setConnection("Canlı bağlantı yoxdur");}
+}
+$("messageForm").addEventListener("submit",async e=>{
+  e.preventDefault();const input=$("messageInput"),text=input.value.trim();if(!text||!activeChat)return;
+  const btn=e.submitter;btn.disabled=true;
+  try{const d=await api(`/chats/${encodeURIComponent(activeChat.id)}/messages`,{method:"POST",body:JSON.stringify({type:"text",body:text})});if(!socket||socket.readyState!==WebSocket.OPEN)renderMessage(d.message);input.value="";$("messageList").scrollTop=$("messageList").scrollHeight;loadChats().catch(()=>{});}
+  catch(err){toast(err.message);}finally{btn.disabled=false;input.focus();}
+});
+$("backToChats").addEventListener("click",()=>{$("conversation").classList.remove("mobile-open");});
+$("searchForm").addEventListener("submit",async e=>{
+  e.preventDefault();const q=$("searchInput").value.trim();if(q.length<2)return;
+  const list=$("searchResults");list.innerHTML='<p class="muted-note">Axtarılır...</p>';
+  try{const d=await api(`/users/search?q=${encodeURIComponent(q)}`);list.innerHTML="";
+    if(!d.users.length){list.innerHTML='<p class="muted-note">Uyğun istifadəçi tapılmadı.</p>';return;}
+    d.users.forEach(u=>{
+      const card=document.createElement("article");card.className="result-card";
+      const av=document.createElement("span");av.className="peer-avatar";av.textContent=initials(u.username);
+      const info=document.createElement("div");info.className="result-info";
+      const name=document.createElement("b");name.textContent=u.username;
+      const code=document.createElement("small");code.textContent=`#${u.custom_id} · ${u.is_online?"Onlayn":"Son görülmə: "+new Date(u.last_seen).toLocaleString("az-AZ")}`;
+      info.append(name,code);const action=document.createElement("button");action.className="btn btn-primary";action.textContent="Mesaj yaz";
+      action.addEventListener("click",async()=>{action.disabled=true;try{const c=await api("/chats/direct",{method:"POST",body:JSON.stringify({userId:u.id})});await loadChats();const chats=await api("/chats");const found=chats.chats.find(x=>x.id===c.chatId);if(found){showView("messages");await openChat(found);}}catch(err){toast(err.message);}finally{action.disabled=false;}});
+      card.append(av,info,action);list.append(card);
+    });
+  }catch(err){list.innerHTML="";toast(err.message);}
+});
+async function loadStatuses(){
+  try{const d=await api("/statuses"),list=$("statusList");list.innerHTML="";
+    if(!d.statuses.length){list.innerHTML='<p class="muted-note">Hələ aktiv status yoxdur.</p>';return;}
+    d.statuses.forEach(s=>{const card=document.createElement("article");card.className="status-card";const h=document.createElement("b");h.textContent=s.username;const p=document.createElement("p");p.textContent=s.caption||"Media statusu";const t=document.createElement("small");t.textContent=new Date(s.created_at).toLocaleString("az-AZ");card.append(h,p,t);list.append(card);});
+  }catch(e){$("statusList").innerHTML='<p class="muted-note">Statusları yükləmək mümkün olmadı.</p>';}
+}
+$("statusForm").addEventListener("submit",async e=>{
+  e.preventDefault();const input=$("statusCaption"),caption=input.value.trim();if(!caption)return;
+  const btn=e.submitter;btn.disabled=true;
+  try{await api("/statuses",{method:"POST",body:JSON.stringify({mediaType:"text",caption})});input.value="";toast("Status paylaşıldı.");await loadStatuses();}
+  catch(err){toast(err.message);}finally{btn.disabled=false;}
+});
+async function logout(){
+  try{await api("/auth/logout",{method:"POST",body:"{}"});}catch{}
+  sessionStorage.removeItem("t7_token");sessionStorage.removeItem("t7_user");location.href="login.html";
+}
+$("logoutButton").addEventListener("click",logout);$("mobileLogout").addEventListener("click",logout);
+window.addEventListener("beforeunload",()=>{clearInterval(refreshTimer);socket?.close();});
+init();

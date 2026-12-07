@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090812"><meta name="description" content="TalkSeven — dostlarınla əlaqədə qal, icmalar yarat və anlarını paylaş.">
+  <title>TalkSeven — Birlikdə daha yaxın</title><link rel="icon" href="assets-mark.png"><link rel="stylesheet" href="css/main.css">
+
+  <style>
+    /* Landing-page motion optimization: smoother, lighter transforms */
+    .ambient { filter: blur(65px); will-change: transform; }
+    .orbit, .spark, .float-chip, .mock-window { will-change: transform, opacity; }
+    .mock-window { animation: windowFloat 5s ease-in-out infinite; }
+    .float-chip { animation-duration: 3.8s; }
+    .orbit-1 { animation-duration: 32s; }
+    .orbit-2 { animation-duration: 42s; }
+    .spark { animation-duration: 2.2s; }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient, .orbit, .spark, .float-chip, .mock-window { animation: none !important; }
+    }
+
+    /* Allow the landing page to scroll vertically on every device. */
+    html {
+      height: auto;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    body.landing {
+      min-height: 100vh;
+      min-height: 100svh;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: auto;
+      touch-action: pan-y;
+    }
+  </style>
+
+</head>
+<body class="landing">
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img src="assets-mark.png" alt="T7" class="brand-image"><span>TalkSeven</span></a>
+    <nav aria-label="Əsas menyu"><a href="#features">İmkanlar</a><a href="#experience">Təcrübə</a><a href="#about">Haqqında</a></nav>
+    <div class="top-actions"><a class="btn btn-ghost" href="login.html">Daxil ol</a><a class="btn btn-primary" href="register.html">Qoşul</a></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy reveal">
+        <span class="eyebrow"><i></i> CONNECT · SHARE · PLAY</span>
+        <h1>Yaxınlıq məsafədən <span>asılı deyil.</span></h1>
+        <p>Mesajlaş, dostlarını tap, status paylaş və öz icmanı qur. TalkSeven bütün söhbətlərini bir məkanda birləşdirir.</p>
+        <div class="actions"><a class="btn btn-primary btn-large" href="register.html">Pulsuz başla <span>↗</span></a><a class="btn btn-ghost btn-large" href="#features">Kəşf et</a></div>
+        <div class="trust-row"><div class="mini-avatars"><b>E</b><b>A</b><b>M</b><b>+</b></div><span>Birlikdə daha çox şey paylaşmaq üçün.</span></div>
+      </div>
+      <div class="hero-visual reveal" id="experience">
+        <div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="float-chip chip-top">✦ Söhbətə qoşul</div>
+        <div class="mock-window">
+          <div class="mock-top"><div class="window-dots"><i></i><i></i><i></i></div><span>TalkSeven / Söhbətlər</span><b class="mock-live">● LIVE</b></div>
+          <div class="mock-body"><aside class="mock-rail"><b>T7</b><i class="rail-active">✉</i><i>◎</i><i>◌</i><i>⌘</i></aside>
+            <div class="mock-chat"><div class="mock-title"><span class="mock-avatar">A</span><div><b>Aysel</b><small>Onlayndır</small></div><span class="mock-dots">•••</span></div>
+              <div class="bubble bubble-left">Bu axşam birlikdə oynayaq? <small>16:42</small></div>
+              <div class="bubble bubble-right">Əlbəttə! Mən hazıram 🎮 <small>16:43</small></div>
+              <div class="bubble bubble-left">Əla, dostları da dəvət edirəm ✨ <small>16:43</small></div>
+              <div class="mock-compose">Mesaj yaz... <span>➤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="float-chip chip-bottom"><span class="pulse-dot"></span> Dostlarınla eyni məkanda</div>
+        <div class="spark spark-one">✧</div><div class="spark spark-two">✦</div>
+      </div>
+    </section>
+    <section class="feature-section" id="features">
+      <div class="section-heading reveal"><span class="eyebrow">T7 İMKANLARI</span><h2>Ünsiyyət üçün <span>yeni məkan.</span></h2><p>Sadə başlanğıc, böyük imkanlar. Hər şey bir-biri ilə əlaqəli.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card reveal"><div class="feature-icon purple-icon">✉</div><h3>Söhbətlər</h3><p>Şəxsi mesajlar və qrup söhbətləri üçün vahid məkan.</p><span class="card-glow"></span></article>
+        <article class="feature-card reveal"><div class="feature-icon blue-icon">◎</div><h3>Dostlarını tap</h3><p>İstifadəçi adları və unikal T7 kodları ilə axtarış et.</p><span class="card-glow"></span></article>
+        <article class="feature-card reveal"><div class="feature-icon pink-icon">◌</div><h3>Statuslar</h3><p>Günün anlarını paylaş, dostlarının yeniliklərini izlə.</p><span class="card-glow"></span></article>
+        <article class="feature-card reveal"><div class="feature-icon gold-icon">⌘</div><h3>Game Hub</h3><p>Dostlarla oyun təcrübəsi üçün nəzərdə tutulan məkan.</p><span class="card-glow"></span></article>
+      </div>
+    </section>
+    <section class="wide-cta reveal" id="about"><div class="cta-orb"></div><span class="eyebrow">SƏNİN MƏKANIN. SƏNİN İNSANLARIN.</span><h2>Söhbətə qoşulmağa hazırsan?</h2><p>TalkSeven hesabını yarat və öz icmanı formalaşdırmağa başla.</p><a class="btn btn-primary btn-large" href="register.html">TalkSeven-ə qoşul <span>↗</span></a></section>
+  </main>
+  <footer><a class="brand" href="index.html"><img src="assets-mark.png" alt="" class="brand-image"><span>TalkSeven</span></a><span>© 2026 TalkSeven · T7</span><a href="login.html">Hesabına daxil ol</a></footer>
+  <script src="js/site.js" defer></script>
+</body></html>
